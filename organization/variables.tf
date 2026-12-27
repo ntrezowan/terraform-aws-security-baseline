@@ -22,3 +22,13 @@ variable "log_bucket_arns" {
   description = "Log buckets that nobody else may change or empty."
   type        = list(string)
 }
+
+variable "log_key_arns" {
+  description = "Keys that encrypt the logs. Without them the logs cannot be read."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.log_key_arns) > 0
+    error_message = "Set at least one key, such as kms_key_arn from the logging module."
+  }
+}

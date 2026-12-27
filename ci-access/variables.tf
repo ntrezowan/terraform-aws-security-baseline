@@ -19,6 +19,16 @@ variable "state_bucket_arn" {
   type        = string
 }
 
+variable "state_keys" {
+  description = "State files these roles may use, such as infra/production.tfstate."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.state_keys) > 0 && !contains(var.state_keys, "*")
+    error_message = "List the exact state files, not the whole bucket."
+  }
+}
+
 variable "apply_policy_arns" {
   description = "Policies the apply role needs. Avoid AdministratorAccess."
   type        = set(string)

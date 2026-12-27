@@ -58,6 +58,24 @@ data "aws_iam_policy_document" "protect_security" {
       values   = var.admin_role_arns
     }
   }
+
+  statement {
+    sid    = "ProtectLogKeys"
+    effect = "Deny"
+    actions = [
+      "kms:DisableKey",
+      "kms:DisableKeyRotation",
+      "kms:PutKeyPolicy",
+      "kms:ScheduleKeyDeletion",
+    ]
+    resources = var.log_key_arns
+
+    condition {
+      test     = "ArnNotLike"
+      variable = "aws:PrincipalArn"
+      values   = var.admin_role_arns
+    }
+  }
 }
 
 resource "aws_organizations_policy" "protect_security" {

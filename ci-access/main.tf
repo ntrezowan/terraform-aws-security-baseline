@@ -1,5 +1,6 @@
 # Lets GitHub Actions sign in to AWS without stored keys.
 # Pull requests get a read-only role. Only the approved environment can apply changes.
+# Code in a pull request can read the state files listed in state_keys, so keep secrets out of them.
 data "aws_partition" "current" {}
 
 locals {
@@ -7,6 +8,8 @@ locals {
     plan  = var.plan_subjects
     apply = var.apply_subjects
   }
+
+  state_arns = [for key in var.state_keys : "${var.state_bucket_arn}/${key}"]
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -74,13 +77,13 @@ data "aws_iam_policy_document" "state_read" {
 
   statement {
     actions   = ["s3:GetObject"]
-    resources = ["${var.state_bucket_arn}/*"]
+    resources = local.state_arns
   }
 
   statement {
     sid       = "StateLock"
-    actions   = ["s3:DeleteObject", "s3:PutObject"]
-    resources = ["${var.state_bucket_arn}/*.tflock"]
+    actions   = ["s3:DeleteObject", "s3:GetObject", "s3:PutObject"]
+    resources = [for arn in local.state_arns : "${arn}.tflock"]
   }
 }
 
@@ -89,7 +92,7 @@ data "aws_iam_policy_document" "state_write" {
 
   statement {
     actions   = ["s3:PutObject"]
-    resources = ["${var.state_bucket_arn}/*.tfstate"]
+    resources = local.state_arns
   }
 }
 
